@@ -15,6 +15,7 @@ from opendbc.bluepilot_lateral.hosts.sunnypilot.safety_param import init_ford_la
 from opendbc.sunnypilot.car.ford.bluepilot.lane_change_ui import apply_lane_change_safety_param  # BluePilot
 from opendbc.sunnypilot.car.ford.bluepilot.trailer_light import apply_trailer_light_safety_param  # BluePilot
 from opendbc.sunnypilot.car.ford.bluepilot.interfaces_ext import apply_status_417_safety_param  # BluePilot
+from opendbc.sunnypilot.car.ford.bluepilot.radar_canfd import init_canfd_radar  # BluePilot
 from opendbc.car.can_definitions import CanRecvCallable, CanSendCallable
 from opendbc.car.chrysler.values import ChryslerFlags
 from opendbc.car.ford.values import FordFlags
@@ -127,6 +128,7 @@ def setup_interfaces(CI, CP: structs.CarParams, CP_SP: structs.CarParamsSP,
   apply_lane_change_safety_param(CP, params_dict)  # BluePilot
   apply_trailer_light_safety_param(CP, params_dict)  # BluePilot: the trailer-light relay's bit
   apply_status_417_safety_param(CP)  # BluePilot: after init_ford_lateral_sp, on the firmware list it leaves
+  init_canfd_radar(CP, CP_SP, params_dict)  # BluePilot: the CAN FD radar's tracks in place of 0x3D7, with its setting on
 
 
 def _initialize_custom_longitudinal_tuning(CI, CP: structs.CarParams, CP_SP: structs.CarParamsSP,
