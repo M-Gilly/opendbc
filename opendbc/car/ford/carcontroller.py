@@ -3,7 +3,7 @@ import numpy as np
 from opendbc.can import CANPacker
 from opendbc.car import ACCELERATION_DUE_TO_GRAVITY, Bus, DT_CTRL, apply_hysteresis, structs
 from opendbc.car.ford import fordcan
-from opendbc.car.ford.values import CarControllerParams, FordFlags, CAR
+from opendbc.car.ford.values import CarControllerParams, FordFlags, CAR, FORD_EV_CARS
 from opendbc.car.interfaces import CarControllerBase, V_CRUISE_MAX
 from opendbc.safety import ALTERNATIVE_EXPERIENCE  # BluePilot
 from opendbc.bluepilot_lateral.hosts.sunnypilot.lateral import BluePilotLateral  # BluePilot
@@ -34,7 +34,11 @@ def anti_overshoot(apply_curvature, apply_curvature_last, v_ego):
   return float(np.interp(v_ego, [5, 10], [apply_curvature, output_curvature]))
 
 
-def apply_creep_compensation(accel: float, v_ego: float) -> float:
+def apply_creep_compensation(accel: float, v_ego: float, car_fingerprint: str | None = None, *,
+                             standstill: bool = False, stopping: bool = False) -> float:
+  # Single-speed Ford EVs have no torque-converter idle creep; only apply hold bias when stopped and stopping.
+  if car_fingerprint in FORD_EV_CARS and not (standstill and stopping):
+    return float(accel)
   creep_accel = np.interp(v_ego, [1., 3.], [0.6, 0.])
   creep_accel = np.interp(accel, [0., 0.2], [creep_accel, 0.])
   accel -= creep_accel
@@ -160,8 +164,9 @@ class CarController(CarControllerBase):
       if CC.longActive:
         # Compensate for engine creep at low speed.
         # Either the ABS does not account for engine creep, or the correction is very slow
-        # TODO: verify this applies to EV/hybrid
-        accel = apply_creep_compensation(accel, CS.out.vEgo)
+        # Skipped while rolling on single-speed EVs (commaai/opendbc#4199)
+        accel = apply_creep_compensation(accel, CS.out.vEgo, self.CP.carFingerprint, standstill=CS.out.standstill,
+                                         stopping=CC.actuators.longControlState == LongCtrlState.stopping)
 
         # The stock system has been seen rate limiting the brake accel to 5 m/s^3,
         # however even 3.5 m/s^3 causes some overshoot with a step response.

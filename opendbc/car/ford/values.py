@@ -451,3 +451,10 @@ FW_QUERY_CONFIG = FwQueryConfig(
 )
 
 DBC = CAR.create_dbc_map()
+
+# Single-motor-reduction Ford EVs: no torque-converter idle creep (commaai/opendbc#4199)
+FORD_EV_CARS = frozenset({
+  CAR.FORD_MUSTANG_MACH_E_MK1,
+  CAR.FORD_MUSTANG_MACH_E_MK1_5,  # BluePilot
+  CAR.FORD_F_150_LIGHTNING_MK1,
+})
